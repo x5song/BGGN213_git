@@ -1,0 +1,67 @@
+---
+title: "Class 15"
+author: "Xiaoxian Song"
+format: pdf
+---
+
+
+Nano is just a very basic text editor
+pwd: print working dir
+ls: list files and dirs
+cd: change dir
+rm: remove (i.e. delete)
+cp: copy files or dirs 'cp SOURCE DESTINATION'
+mv: copy files or dirs 'cp SOURCE DESTINATION'
+
+
+>Q1.What does the star character accomplish in gunzip *.faa.gz command here? Ask Barry, or your class neighbor, if you are not sure!
+
+It unzip all file ending with "faa.gz."
+
+>Q2.How many sequences are in this mouse.1.protein.faa file? Hint: Try using grep to figure this out…
+
+57055
+
+>Q5. How would you determine how many sequences are in the mm-second.fa file?
+ 
+grep -c ">" mm-second.fa 
+
+
+```{r}
+res <- read.delim( "results.tsv" , header=FALSE)
+
+# Set the colnames
+colnames(res) <- c("qseqid", "sseqid", "pident",
+                   "length", "mismatch", "gapopen",
+                   "qstart", "qend", "sstart",
+                   "send", "evalue", "bitscore")
+```
+
+```{r}
+head (res)
+```
+```{r}
+library(ggplot2)
+ggplot(res) + aes(x = bitscore) + 
+  geom_histogram()
+
+summary(res$bitscore)
+  
+```
+
+```{r}
+ggplot(res, aes(x = pident, y = bitscore)) +
+  geom_point()
+```
+```{r}
+library(ggplot2)
+
+ggplot(res, aes(x = pident * length, y = bitscore)) +
+  geom_point(alpha = 0.1) +
+  geom_smooth(method = "lm", se = FALSE, color = "red") +
+  labs(
+    x = "Percent Identity * Alignment Length",
+    y = "Bit Score"
+  )
+```
+

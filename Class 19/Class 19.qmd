@@ -1,0 +1,286 @@
+---
+title: "Class 19"
+author: "Xiaoxian Song"
+format: pdf
+execute:
+    warning: false
+    message: false
+---
+
+
+
+>Q1. Using either the archival file (pertussis.csv) or the most recent data on the NNDSS assign the CDC pertussis case number data to a data frame called cdc and use ggplot to make a plot of cases numbers over time. To this plot add a line for the introduction of the first pertussis vaccine in 1946. You can use the geom_vline() function to add this line. See example below.
+
+```{r}
+library (readr)
+per <- read_csv("pertussis.csv")
+head (per)
+```
+
+```{r}
+library(ggplot2)
+baseplot <- ggplot(per) + 
+  aes(x = Year, y = Cases) +
+  geom_line()+
+  geom_vline(xintercept = 1946, col = "blue")
+  baseplot
+ 
+```
+
+
+>Q2. Using the ggplot geom_vline() function add lines to your previous plot for the 1992 switch to the aP vaccine (DTaP), along with the roll-out of “booster shots” in 2005 (Tdap). You can also add a line for your birthday or any other notable event that you think might be relevant. See example in the hint below. What do you notice about case numbers around these events?
+
+```{r}
+baseplot + 
+  geom_vline(xintercept = 1992, col = "red")+
+  geom_vline(xintercept = 2005, col = "orange")
+```
+
+>Q3. Describe in your own words what happened after the introduction of the aP vaccine? Do you have a possible explanation for the observed trend? Discuss this with your classmates and/or instructor.
+
+Several hypothesis:
+
+1. more sensitive PCR-based testing.
+2. vaccination hesitancy 
+3. bacterial evolution and evasion from immune surveillance. 
+
+# CMI-PB 
+
+The CMI-PB project aims to help answer this big question by making data about the immune response to Pertussis booster shots available.
+
+The project website returns data via a JSON format API that we can read with the help of the **jsonlite** package
+
+```{r}
+library(jsonlite)
+subject <- read_json("https://www.cmi-pb.org/api/v5_1/subject", simplifyVector = TRUE) 
+```
+
+```{r}
+head(subject, 5)
+```
+
+>Q4.How many aP and wP infancy vaccinated subjects are in the dataset?
+
+```{r}
+table(subject$infancy_vac)
+```
+
+>Q5. How many Male and Female subjects/patients are in the dataset?
+
+```{r}
+table(subject$biological_sex)
+```
+
+>Q6. What is the breakdown of race and biological sex (e.g. number of Asian females, White males etc…)?
+
+```{r}
+table(subject$race, subject$biological_sex)
+```
+
+>Q7. Using this approach determine (i) the average age of wP individuals, (ii) the average age of aP individuals; and (iii) are they significantly different?
+
+```{r}
+library(dplyr)
+library(lubridate)
+subject$age <- today() - ymd(subject$year_of_birth)
+ap <- subject |> filter(infancy_vac == "aP")
+round( summary( time_length( ap$age, "years" ) ) )
+```
+
+```{r}
+wp <- subject |> filter(infancy_vac == "wP")
+round( summary( time_length( wp$age, "years" ) ) )
+```
+
+```{r}
+t.test(time_length(ap$age, "years"), time_length( wp$age, "years" ))
+
+```
+i) ap mean age is 29 and 
+ii) wp mean age is 38, they 
+iii) yes, they are significantly different
+
+>Q8. Determine the age of all individuals at time of boost?
+
+```{r}
+interval <- ymd(subject$date_of_boost) - ymd(subject$year_of_birth)
+boost_age <- time_length(interval, "year")
+head(boost_age)
+```
+
+>Q9. With the help of a faceted boxplot or histogram (see below), do you think these two groups are significantly different?
+
+```{r}
+ggplot(subject) +
+  aes(time_length(age, "year"),
+      fill=as.factor(infancy_vac)) +
+  geom_histogram(show.legend=FALSE) +
+  facet_wrap(vars(infancy_vac), nrow=2) +
+  xlab("Age in years")
+```
+Yes they should be significantly different due to minimal overlap of distribution histogram.
+
+
+## Side-note: working with date
+
+```{r}
+library(lubridate)
+today() - ymd("2000-01-01")
+```
+
+```{r}
+# Complete the API URLs...
+specimen <- read_json("https://www.cmi-pb.org/api/v5_1/specimen", simplifyVector = TRUE) 
+titer <- read_json("https://www.cmi-pb.org/api/v5_1/plasma_ab_titer", simplifyVector = TRUE) 
+```
+
+```{r}
+head(specimen)
+```
+
+>Q10. Complete the code to join specimen and subject tables to make a new merged data frame containing all specimen records along with their associated subject details:
+
+```{r}
+library(dplyr)
+meta <- inner_join(subject, specimen)
+dim(meta)
+head(meta)
+```
+
+>Q11. Now using the same procedure join meta with titer data so we can further analyze this data in terms of time of visit aP/wP, male/female etc. 
+
+```{r}
+abdata <- inner_join(titer, meta)
+dim(abdata)
+```
+
+
+>Q12. How many specimens (i.e. entries in abdata) do we have for each isotype
+
+```{r}
+table(abdata$isotype)
+```
+
+```{r}
+table(abdata$antigen)
+```
+
+
+
+>Q13. Complete the following code to make a summary boxplot of Ab titer levels (MFI) for all antigens:
+
+## Focus on IgG only
+```{r}
+igg <- abdata |> filter(isotype == "IgG")
+head(igg)
+```
+
+```{r}
+ggplot(igg) +
+  aes(MFI_normalised, antigen) +
+  geom_boxplot()
+```
+
+```{r}
+ggplot(igg) +
+  aes(MFI_normalised, antigen, col = infancy_vac) +
+  geom_boxplot() + 
+  facet_wrap(vars(infancy_vac), nrow = 2)
+```
+##facet by "visit"
+```{r}
+ggplot(igg) +
+  aes(MFI_normalised, antigen, col = infancy_vac) +
+  geom_boxplot() + 
+  facet_wrap(vars(visit), nrow = 2) + 
+  xlim(c(0,45))
+```
+
+>Q14. What antigens show differences in the level of IgG antibody titers recognizing them over time? Why these and not others? To help address this question you can modify your simple boxplot code above to facet by visit (i.e. a proxy for the time of sample collection) and limit the x-axis to 0-75 MFI units.
+
+FIM2/3 and FHA, since they are the key bacterial components presented in the booster shot. 
+
+```{r}
+ggplot(igg) +
+  aes(MFI_normalised, antigen) +
+  geom_boxplot() + 
+    xlim(0,75) +
+  facet_wrap(vars(visit), nrow=2)
+```
+
+
+```{r}
+igg |>
+ggplot() +
+  aes(MFI_normalised, antigen, col=infancy_vac ) +
+  geom_boxplot(show.legend = FALSE) + 
+  xlim(0,75) +
+  facet_wrap(vars(infancy_vac, visit), nrow=2)
+```
+
+>Q15. Filter to pull out only two specific antigens for analysis and create a boxplot for each. You can chose any you like. Below I picked a “control” antigen (“OVA”, that is not in our vaccines) and a clear antigen of interest (“FIM2/3”, one of the key virulence factors produced by the bacterium B. pertussis).
+
+```{r}
+igg |>
+  filter(antigen %in% c("FIM2/3", "OVA", "PT", "FHA")) |>
+  ggplot() +
+    aes(x=MFI_normalised, 
+        y=antigen,
+        col= infancy_vac) +
+    geom_boxplot(show.legend = F) +
+    facet_wrap(vars(visit), nrow=2) +
+    xlim(c(0,45))
+```
+>Q16. What do you notice about these two antigens time courses? What other antigens follow this trend of FIM2/3 and why?
+
+The FIM2/3 but not OVA antigen showed time-dependent response. PT and FHA also showed similar but weaker response. 
+
+>Q17. Do you see any clear difference in aP vs. wP responses?
+
+No clear difference
+
+
+```{r}
+abdata |> 
+  filter(dataset == "2021_dataset") |> 
+  filter(isotype == "IgG") |>
+  filter(antigen == "PT") |>
+  ggplot() +
+    aes(x=planned_day_relative_to_boost,
+        y=MFI_normalised,
+        col=infancy_vac,
+        group=subject_id) +
+    geom_point() +
+    geom_line() +
+    geom_smooth(aes(group = infancy_vac), method = "loess",span = 0.3, se = F, linewidth = 1.5) +
+    geom_vline(xintercept=0, linetype="dashed") +
+    geom_vline(xintercept=14, linetype="dashed") +
+  labs(title="2021 dataset IgG PT",
+       subtitle = "Dashed lines indicate day 0 (pre-boost) and 14 (apparent peak levels)")
+```
+
+
+
+
+
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
+
+You can add options to executable code like this 
+
+```{r}
+#| echo: false
+2 * 2
+```
+
+The `echo: false` option disables the printing of code (only output is displayed).
