@@ -15,7 +15,7 @@ Class 8: [Unsupervised learning mini-project](class8_files/class8.qmd)
 
 Class 9:
 
-Class 10: [Halloween Candy Mini-Project](class 10_files/class 10.qmd)
+Class 10: [Halloween Candy Mini-Project](https://github.com/x5song/BGGN213_git/blob/main/class%2010_files/class%2010.qmd)
 
 Class 11:
 
