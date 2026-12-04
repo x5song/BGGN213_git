@@ -1,0 +1,217 @@
+---
+title: "Class07"
+author: "Xiaoxian Song (200290702)"
+format: pdf
+---
+## Background
+
+Today we will explore some unsupervised machine learning methods that are very popular in bioinformatics, including clustering and dimensioality reduction methods.
+
+## K-means clustering
+
+The main function in "base R" for K-means is called `kmeans()`. 
+
+Before going to deep let's make up some data to cluster where we know the answer should be. For this we can use the `rnorm()` function: 
+
+```{r}
+rnorm(10)
+```
+
+```{r}
+hist(rnorm(100000))
+```
+>Q. Return 30 numbers centered at +3.
+
+```{r}
+x <- c(rnorm (n=30, mean=3),
+       rnorm (30, mean=-3))
+
+z <- cbind(x=x, y=rev(x))
+z
+```
+```{r}
+x <- c(rnorm (n=30, mean=3),
+       rnorm (30, mean=-3))
+
+z <- cbind(x=x, y=rev(x))
+plot(z)
+```
+```{r}
+x <- c(rnorm (n=30, mean=3),
+       rnorm (30, mean=-3))
+
+z <- cbind(x=x, y=rev(x))
+kmeans(z, centers=2)
+```
+```{r}
+k <- kmeans(z, centers = 2)
+k
+```
+>Q. How do you get at the main clusterinf result (i.e. the "clustering vector" a.k.a. membership vector)
+
+```{r}
+k$cluster
+```
+
+>Q. Make a results figure showing our data colored by cluster membership and bonus points add the cluster centers in a different color. 
+
+```{r}
+plot(z, col = k$cluster)
+points(k$centers, col = "blue", pch=16, cex=2)
+```
+
+>Q. Run K-means again and clustrer into 4 groups and show the resul figure as above. 
+
+```{r}
+k2 <- kmeans(z, centers=4)
+k2
+```
+```{r}
+plot(z, col = k2$cluster)
+```
+>Q. Run kmwans with different values of `centers`between 1 and 10
+
+```{r}
+ans <- NULL
+
+for(i in 1:10) {
+  cat(i, "\n")
+  k <- kmeans(z, centers = i)
+  ans <- c(ans, k$tot.withinss)
+}
+```
+```{r}
+ans
+```
+```{r}
+plot(ans, type = "o")
+```
+
+## Hierarchical Clustering
+
+The main function for hierarchical clustering in base R is called `hclust()`.
+This function does not take our "raw" date directly, father you must provide it with a "distance matrix" computed from your data. 
+
+```{r}
+d <- dist(z)
+hc <- hclust(d)
+hc
+```
+```{r}
+plot(hc)
+```
+
+```{r}
+plot(hc)
+abline(h=8, col = "red")
+```
+
+We can "cut" our tree at a given height to yield groupings (i.e, clusters). In R we do this with the `cutree()`.
+
+```{r}
+cutree(hc, h=8)
+```
+
+We can also run `cutree()` with `k=2` instead of a given `h=` height value.
+```{r}
+grps <- cutree(hc, k=2)
+grps
+```
+
+>Q. Make a results figure of our data `z` colored
+
+## Principal Component Analysis
+
+### data import
+```{r}
+url <- "https://tinyurl.com/UK-foods"
+x <- read.csv(url)
+```
+
+```{r}
+dim(x)
+head (x)
+```
+
+```{r}
+rownames(x) <- x[ ,1]
+```
+```{r}
+x <- x[ ,-1]
+```
+
+```{r}
+barplot(as.matrix(x), beside=T, col=rainbow(nrow(x)))
+```
+
+```{r}
+barplot(as.matrix(x), beside=F, col=rainbow(nrow(x)))
+```
+
+```{r}
+pairs(x, col=rainbow(nrow(x)), pch=16)
+```
+
+##Heatmap
+```{r}
+library(pheatmap)
+
+pheatmap( as.matrix(x) )
+```
+
+## PCA to the rescue
+
+The main function in "base R" for PCA is called `prcomp()`
+
+For this function we will want to take the transpose of our data so we analyze the foods
+```{r}
+pca <- prcomp(t(x))
+```
+
+
+we can see how well our PCAs are doing: 
+```{r}
+summary(pca)
+```
+```{r}
+library(ggplot2)
+```
+
+Let's make our main PC plot results figure.
+```{r}
+ggplot(pca$x) + 
+  aes(PC1, PC2) + 
+  geom_point(col=c("orange","red", "blue", "darkgreen"))
+```
+
+Finally, let's plot the variable "loadings" i.e. how the original variables contribute to the PC1. 
+
+```{r}
+ggplot(pca$rotation) + 
+  aes(PC1, rownames(pca$rotation)) + 
+  geom_col()
+    
+```
+Fresh fruits and fresh potatoes are the most standing out foods.
+
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
+
+You can add options to executable code like this 
+
+```{r}
+#| echo: false
+2 * 2
+```
+
+The `echo: false` option disables the printing of code (only output is displayed).

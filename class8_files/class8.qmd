@@ -1,0 +1,177 @@
+---
+title: "Class 08"
+author: "Xiaoxian Song"
+format: pdf
+---
+## Data import. Read the file useing `read.csv()`. The file need to be in the same directory as the Quarto doc.
+
+```{r}
+fna.data <- "WisconsinCancer.csv"
+wisc.df <- read.csv(fna.data, row.names=1)
+```
+
+```{r}
+head(wisc.df, 4)
+```
+
+## Remove the `diagnosis` column
+
+```{r}
+diagnosis <- wisc.df$diagnosis
+```
+
+```{r}
+# We can use -1 here to remove the first column
+wisc.data <- wisc.df[,-1]
+```
+
+>Q1. How many observations are in this dataset.
+
+```{r}
+nrow(wisc.df)
+```
+
+>Q2. How many of the observation have a malignant diagnosis
+
+```{r}
+table(wisc.df$diagnosis)
+```
+
+>Q3. How many variables/features in the data are suffixed with _mean?
+
+```{r}
+length(grep("mean",colnames(wisc.df), value = T))
+```
+
+## Principal component anaylysis. 
+
+The main function for PCA in base R is called `prcomp()`
+We need to scale our data before PCA and we can do this by setting the `scale=TRUE` input argument: 
+
+```{r}
+wisc.pr <- prcomp(wisc.data, scale=T)
+```
+
+```{r}
+summary (wisc.pr)
+```
+>Q4. From your results, what proportion of the original variance is captured by the first principal component (PC1)?
+
+44.27% variance is captured.
+
+>Q5. How many principal components (PCs) are required to describe at least 70% of the original variance in the data?
+
+3 PCs
+
+>Q6. How many principal components (PCs) are required to describe at least 90% of the original variance in the data?
+
+7 PCs
+
+```{r}
+library(ggplot2)
+```
+
+```{r}
+ggplot (wisc.pr$x) +  
+  aes(PC1, PC2, col=diagnosis) + 
+  geom_point()
+```
+
+```{r}
+biplot(wisc.pr)
+```
+>Q7. It is overcrowded with data
+>Q8. The separation of M and B groups is very clear
+
+```{r}
+ggplot (wisc.pr$x) +  
+  aes(PC1, PC3, col=diagnosis) + 
+  geom_point()
+```
+
+
+
+
+## Clustering
+```{r}
+d <- dist(scale(wisc.data))
+wisc.hc <- hclust(d)
+plot(wisc.hc)
+```
+
+```{r}
+d <- dist(wisc.pr$x[, 1:2])
+wisc.pr.hclust <- hclust(d, method = "ward.D2")
+plot(wisc.pr.hclust,, label=F)
+```
+
+>Q10. Using the plot() and abline() functions, what is the height at which the clustering model has 4 clusters?
+
+```{r}
+plot(wisc.hc)
+abline(h=19, col="red", lty=2)
+```
+>Q12. Which method gives your favorite results for the same data.dist dataset? Explain your reasoning.
+
+I prefer the ward method, since it shows clear hierarchical relationship among each cluster, which makes the results easier to interpret. 
+
+```{r}
+d <- dist(wisc.pr$x[, 1:2])
+wisc.pr.hclust <- hclust(d, method = "single")
+plot(wisc.pr.hclust,, label=F)
+```
+
+```{r}
+grps <- cutree(wisc.pr.hclust, k=2)
+```
+
+>Q14. How well do the hierarchical clustering models you created in the previous sections (i.e. without first doing PCA) do in terms of separating the diagnoses? Again, use the table() function to compare the output of each model (wisc.hclust.clusters and wisc.pr.hclust.clusters) with the vector containing the actual diagnoses.
+
+We can get a "cross-table" by asking tabling to look at both vectors
+
+```{r}
+table(grps)
+```
+
+
+```{r}
+table(diagnosis, grps)
+```
+
+
+```{r}
+#url <- "new_samples.csv"
+url <- "https://tinyurl.com/new-samples-CSV"
+new <- read.csv(url)
+npc <- predict(wisc.pr, newdata=new)
+npc
+```
+```{r}
+plot(wisc.pr$x[,1:2], col=grps)
+points(npc[,1], npc[,2], col="blue", pch=16, cex=3)
+text(npc[,1], npc[,2], c(1,2), col="white")
+```
+>Q16. Which of these new patients should we prioritize for follow up based on your results?
+
+Patient 2, since their tumor has stronger malignant characteristics when compared with the previous analysis 
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
+
+You can add options to executable code like this 
+
+```{r}
+#| echo: false
+2 * 2
+```
+
+The `echo: false` option disables the printing of code (only output is displayed).

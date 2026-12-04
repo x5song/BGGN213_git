@@ -1,0 +1,383 @@
+---
+title: "Class10: Halloween Candy Mini-project"
+author: "Xiaoxian Song"
+format: pdf
+---
+
+
+## Background
+
+
+```{r}
+candy_file <- "https://raw.githubusercontent.com/fivethirtyeight/data/master/candy-power-ranking/candy-data.csv"
+candy = read.csv(candy_file, row.names= 1)
+head(candy)
+```
+
+
+>Q1. How many different candy types are in this dataset?
+
+```{r}
+nrow(candy)
+```
+
+
+>Q2. How many fruity candy types are in the dataset?
+
+```{r}
+sum(candy$fruity == 1)
+```
+
+```{r}
+candy["Twix", ]$winpercent
+```
+
+>Q3. What is your favorite candy (other than Twix) in the dataset and what is it’s winpercent value?
+
+```{r}
+candy["3 Musketeers", ]$winpercent
+```
+
+
+>Q4. What is the winpercent value for “Kit Kat”?
+
+```{r}
+candy["Kit Kat", ]$winpercent
+```
+
+
+>Q5. What is the winpercent value for “Tootsie Roll Snack Bars”?
+
+```{r}
+candy["Tootsie Roll Snack Bars", ]$winpercent
+```
+
+```{r}
+library("skimr")
+skim(candy)
+```
+
+>Q6. Is there any variable/column that looks to be on a different scale to the majority of the other columns in the dataset?
+
+winpercent
+
+>Q7. What do you think a zero and one represent for the candy$chocolate column?
+
+It means TRUE and FALSE
+
+>Q8. Plot a histogram of winpercent values using both base R and ggplot2.
+
+```{r}
+library(ggplot2)
+
+ggplot(candy) +
+  aes(x = winpercent) +
+  geom_histogram(bins = 60)
+```
+
+
+
+>Q9. Is the distribution of winpercent values symmetrical?
+
+No, it is skewed to the left.
+
+>Q10. Is the center of the distribution above or below 50%?
+
+```{r}
+summary(candy$winpercent)
+```
+No, the center is around 47.8%.
+
+>Q11. On average is chocolate candy higher or lower ranked than fruit candy?
+
+```{r}
+chocolate_rank <- candy$winpercent[as.logical(candy$chocolate)]
+fruity_rank <- candy$winpercent[as.logical(candy$fruity)]
+chocolate_rank
+fruity_rank
+```
+```{r}
+mean(chocolate_rank) > mean(fruity_rank)
+```
+So, on average it is higher. 
+
+
+>Q12. Is this difference statistically significant?
+
+```{r}
+t.test(chocolate_rank, fruity_rank)
+```
+Yes, it is statistically significant. 
+
+
+>Q13. What are the five least liked candy types in this set?
+
+```{r}
+library(dplyr)
+
+candy_disliked <- candy %>%
+  arrange(winpercent)
+
+row.names(candy_disliked[1:5,])
+
+```
+
+
+>Q14. What are the top 5 all time favorite candy types out of this set?
+
+```{r}
+candy_liked <- candy %>%
+  arrange(desc(winpercent))
+
+row.names(candy_liked[1:5,])
+```
+
+>Q15.Make a first barplot of candy ranking based on winpercent values.
+
+```{r}
+#| fig-height: 15
+#| fig-width: 10 
+ggplot(candy) + 
+  aes(x = winpercent, y = row.names(candy))+
+  geom_col()
+```
+
+>Q16. This is quite ugly, use the reorder() function to get the bars sorted by winpercent?
+
+```{r}
+#| fig-height: 15
+#| fig-width: 10
+ggplot(candy_disliked) + 
+  aes(winpercent, reorder(rownames(candy),winpercent))+
+  geom_col()
+```
+
+
+```{r}
+my_cols <- rep("black", nrow(candy))
+my_cols[as.logical(candy$chocolate)] <- "chocolate"
+my_cols[as.logical(candy$bar)] <- "brown"
+my_cols[as.logical(candy$fruity)] <- "red"
+```
+
+```{r}
+#| fig-height: 15
+#| fig-width: 10
+ggplot(candy) + 
+  aes(winpercent, reorder(rownames(candy),winpercent)) +
+  geom_col(fill=my_cols) +
+  ylab("")
+```
+
+
+>Q17. What is the worst ranked chocolate candy?
+
+Sixlets
+
+>Q18. What is the best ranked fruity candy?
+
+Starburst
+
+
+```{r}
+library(ggrepel)
+
+# How about a plot of win vs price
+ggplot(candy) +
+  aes(winpercent, pricepercent, label=rownames(candy)) +
+  geom_point(col=my_cols) + 
+  geom_text_repel(col=my_cols, size=3.3, max.overlaps = 5)
+```
+>Q19. Which candy type is the highest ranked in terms of winpercent for the least money - i.e. offers the most bang for your buck?
+
+```{r}
+win_per_price <- candy %>%
+  arrange(desc(winpercent/pricepercent))
+
+win_per_price[1,]
+```
+Tootsie Roll Midgies
+
+
+>Q20. What are the top 5 most expensive candy types in the dataset and of these which is the least popular?
+
+```{r}
+Exp_candy <- candy %>%
+  arrange(desc(pricepercent))
+Five_exp <- Exp_candy[1:5,]
+m <- Five_exp %>%
+  arrange(winpercent)
+m
+```
+Least popular: Nik L Nip.
+
+>Q21. Make a barplot again with geom_col() this time using pricepercent and then improve this step by step, first ordering the x-axis by value and finally making a so called “dot chat” or “lollipop” chart by swapping geom_col() for geom_point() + geom_segment().
+
+```{r}
+#| fig-height: 15
+#| fig-width: 10
+ggplot(candy) +
+  aes(pricepercent, reorder(rownames(candy), pricepercent)) +
+  geom_segment(aes(yend = reorder(rownames(candy), pricepercent), 
+                   xend = 0), col="gray40") +
+    geom_point()
+```
+
+
+
+```{r}
+library(corrplot)
+cij <- cor(candy)
+corrplot(cij)
+```
+
+>Q22. Examining this plot what two variables are anti-correlated (i.e. have minus values)?
+
+Fruity and chocolate;
+Bar and pluribus
+
+>Q23. Use your corrplot result to make a prediction: which variables do you expect will have the largest contributions (i.e. loadings) to PC1 (i.e., drive the most separation between candies along the first principal component)?
+
+Fruity and chocolate. 
+
+```{r}
+pca <- prcomp(candy, scale = TRUE)
+summary(pca)
+```
+
+```{r}
+ggplot(pca$x) +
+  aes(x = PC1, y = PC2) +
+  geom_point(col = my_cols)
+```
+
+```{r}
+# Make a new data-frame with our PCA results and candy data
+my_data <- cbind(candy, pca$x)
+```
+
+```{r}
+p <- ggplot(my_data) +
+  aes(x = PC1, y = PC2,
+      size = winpercent / 100,
+      text = rownames(my_data),
+      label = rownames(my_data)) +
+  geom_point(col = my_cols)
+
+p
+```
+
+>Q24. Complete the code to generate the “Halloween Candy PCA Space Map” above. Be sure to have legable labels along with a plot title and subtitle:
+
+```{r}
+p + geom_text_repel(size=3.3, col=my_cols, max.overlaps = 7)  + 
+  theme(legend.position = "none") +
+  labs(title = "Halloween Candy PCA Space Map",
+       subtitle = "chocolate bar (dark brown), chocolate other (light brown), fruity (red), and other (black)")
+```
+
+```{r}
+ggplot(pca$rotation) +
+  aes(x = PC1, y = reorder(rownames(pca$rotation), PC1), fill = PC1) +
+  geom_col() + 
+  labs(x = "PC1", y = NULL, title = NULL)
+```
+>Q25. Complete the code to generate the loadings plot above. What original variables are picked up strongly by PC1 in the positive direction? Do these make sense to you? Where did you see this relationship highlighted previously?
+
+Fruity, pluribus and hard. Yes, this relationships are highlighted in the corrplot so it make sense because each of them is strongly anti-correlated with a variable enriched in the negative direction by PC1.  
+
+>Q26. Based on your exploratory analysis, correlation findings, and PCA results, what combination of characteristics appears to make a “winning” candy? How do these different analyses (visualization, correlation, PCA) support or complement each other in reaching this conclusion?
+
+Chocolate bar. The corroplot and PCA tells the correlation among different variables (wether they can be combined together) and the price/win plot helps explain what kinds of candies are more liked. 
+
+
+```{r}
+m <- read.csv("https://bioboot.github.io/bggn213_F26/class-material/mystery.csv")
+
+head(m)
+```
+
+```{r}
+library(scatterplot3d)
+scatterplot3d(m)
+```
+
+>Q27. Hmm… can you tell what the mystery dataset represents from this 3D plot? Hint: It is something that goes well with chocolate in Barry’s opnion.
+
+teapot
+
+```{r}
+cij <- cov(m)
+cij
+```
+```{r}
+# Step 2: Eigen decomposition of the covariance matrix
+ans <- eigen(cij)
+
+eigenval <- ans$values   # variance captured by each PC
+eigenvec <- ans$vectors  # the new axes (principal components)
+
+# How much variance does each PC capture?
+round(cumsum(eigenval) / sum(eigenval) * 100, 2)
+```
+
+>Q28. What percentage of the total variance is captured by the first two principal components together? Does this seem like enough to get a meaningful 2D representation of a 3D object?
+
+83.39
+
+```{r}
+scores <- as.matrix(m) %*% eigenvec[, 1:2]
+colnames(scores) <- c("PC1", "PC2")
+```
+
+```{r}
+ggplot(scores) +
+  aes(-PC1, -PC2) +
+  geom_point()
+```
+
+>Q29. What is the mystery dataset? Does it make sense that PCA was able to recover a recognizable 2D view from 3D data? What has been “lost” in the reduction from 3D to 2D?
+
+a Teapot. The information captured by PC3 is gone. 
+
+
+```{r}
+# Verify with prcomp() - note no scaling needed here
+p <- prcomp(m)
+summary(p)
+```
+```{r}
+ggplot(p$x) +
+  aes(PC1, PC2) +
+  geom_point(size=2, col="steelblue", alpha=0.5) +
+  labs(title="Mystery dataset: PCA projection",
+       subtitle="3D structure recovered in 2D") +
+  theme_bw()
+```
+
+
+>Q30. Do the results from prcomp() match your manual eigen decomposition? The scores may differ in sign (direction) — this is normal and does not affect interpretation. Why do you think this is?
+
+Yes, it matches. Since PCAs only captures the relative position differences in between two things. 
+
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
+
+You can add options to executable code like this 
+
+```{r}
+#| echo: false
+2 * 2
+```
+
+The `echo: false` option disables the printing of code (only output is displayed).
