@@ -1,0 +1,125 @@
+---
+title: "Class 11"
+author: "Xiaoxian Song"
+format: pdf
+---
+
+## Background
+
+AlphaFold2 from [colabfold](https://colab.research.google.com/github/sokrypton/ColabFold/blob/main/AlphaFold2.ipynb#scrollTo=kOblAo-xetgx).
+
+
+1. Read all model AF2 files.
+2. Calculate RMSD between all models.
+3. calculate RMSF between all residues of all models.
+4. Examine AF2 scores plDDT and PAW.
+5. Calculate residue conservation scores for all residues.
+
+## HIVP-Pr Monomer
+
+We get a zip archive files from colabfold that I have moved and unzipped in my project directory.
+
+## 1. Read all AlphaFold2 models
+
+```{r}
+model_dir <- "hivpr_monomer_94b5b/"
+```
+
+```{r}
+pdb_files <- list.files(model_dir, pattern=".pdb",full.names=T)
+```
+
+
+```{r}
+library(bio3d)
+library(bio3dview)
+pdbs <- pdbaln(pdb_files,exefile="msa",fit=TRUE)
+```
+
+### 3. RMSD
+
+```{r}
+rd <- rmsd(pdbs)
+```
+
+```{r}
+library(pheatmap)
+colnames(rd) <- paste0("m",1:5)
+rownames(rd) <- paste0("m",1:5)
+pheatmap(rd)
+```
+
+### 3. RMSF per residue
+
+```{r}
+rf <- rmsf(pdbs$xyz)
+plot(rf, type="h")
+```
+
+Plot the scores:
+
+```{r}
+plot(pdbs$b[1,], type="l")
+points(pdbs$b[2,], type="l", col="red")
+points(pdbs$b[3,], type="l", col="blue")
+points(pdbs$b[4,], type="l", col="purple")
+points(pdbs$b[5,], type="l", col="green")
+```
+
+## 5. Score residue conservation
+model_dir = alignment file
+
+```{r}
+aln_file <- list.files(model_dir,pattern=".a3m",full.names=T)
+aln_file
+```
+
+```{r}
+aln <- read.fasta(aln_file,to.upper=T)
+```
+
+```{r}
+s <- conserv(aln)
+```
+
+Higher value means it is  more conserved.
+
+```{r}
+plot(s, type='h')
+```
+
+```{r}
+# consensus sequence at 90% level
+consensus(aln, cutoff = "0.9")$seq
+```
+
+```{r}
+library(bio3dview)
+
+#view.pdbs(pdbs)
+```
+
+
+
+
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
+
+You can add options to executable code like this 
+
+```{r}
+#| echo: false
+2 * 2
+```
+
+The `echo: false` option disables the printing of code (only output is displayed).
