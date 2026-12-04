@@ -7,15 +7,15 @@ My classwork for [BGGN213](https://bioboot.github.io/bggn213_F26/) at UC San Die
 
 Class 5: [Data viz with ggplot](https://github.com/x5song/BGGN213_git/tree/main/class05_files)
 
-Class 6: [R functions, CRAN and Bioconductor](class8_files/class8.qmd)
+Class 6: [R functions, CRAN and Bioconductor]()
 
 Class 7: [Introduction to Machine Learning]()
 
-Class 8: [Unsupervised learning mini-project]()
+Class 8: [Unsupervised learning mini-project](class8_files/class8.qmd)
 
 Class 9:
 
-Class 10:
+Class 10: [Halloween Candy Mini-Project](class 10_files/class 10.qmd)
 
 Class 11:
 
